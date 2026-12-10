@@ -69,8 +69,13 @@ def main():
                 ans[qi] = 0
             if len(targets) == 1:
                 continue
-        pending = set(targets)
-        pending.discard(s)
+        # One dict does both jobs the old set+dict pair did: pop() both tests
+        # whether u is still an unsettled target and fetches its query
+        # indices, so each heap pop costs one hash lookup instead of two,
+        # and no per-source set is allocated.
+        pending = dict(targets)
+        if s in pending:
+            del pending[s]
         remaining = len(pending)
 
         dist = [INF] * n
@@ -82,8 +87,9 @@ def main():
             d, u = heappop(heap)
             if d != dist_local[u]:
                 continue
-            if u in pending:
-                for qi in targets[u]:
+            lst = pending.pop(u, None)
+            if lst is not None:
+                for qi in lst:
                     ans[qi] = d
                 remaining -= 1
                 if remaining == 0:
